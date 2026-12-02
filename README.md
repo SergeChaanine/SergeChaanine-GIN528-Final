@@ -36,7 +36,7 @@ The tests cover the four expiry boundaries, case-insensitive name sorting, the c
 ## Rehearse on the emulator
 
 - Open the empty list and try saving without a name or date and with a negative price. Check the messages next to each field.
-- Look up barcode **3017624010701** and confirm that the app fills the name. Try the unknown barcode **0000000000000** and a lookup with networking disabled.
+- In Add item, select **Use barcode**. Look up barcode **3017624010701** and confirm that the app fills the name. Try the unknown barcode **0000000000000** and a lookup with networking disabled.
 - Add Bread, Milk, and Rice in a different order. Use Edit to give Bread yesterday's expiry. Set Milk to today and Rice to seven days from today. Check that the list shows Expired, Soon, and OK in A-Z name order.
 - Add another Milk with a different expiry to check the tie-breaker. Edit an item, cancel a deletion, then confirm it. Close and reopen PocketPantry to verify that the edit and deletion persist.
 
@@ -50,9 +50,13 @@ The APK is at `build/app/outputs/flutter-apk/app-release.apk`. The release build
 
 ## Screenshots
 
-| Pantry list | Add item | Edit item | Item details |
-| --- | --- | --- | --- |
-| <img src="docs/screenshots/pantry.png" alt="Pantry list with Expired, Soon, and OK items" width="210"> | <img src="docs/screenshots/add.png" alt="Add item form" width="210"> | <img src="docs/screenshots/edit.png" alt="Edit item form with existing values" width="210"> | <img src="docs/screenshots/details.png" alt="Item details showing expiry, USD price, and barcode" width="210"> |
+| Pantry list | Add manually | Use barcode |
+| --- | --- | --- |
+| <img src="docs/screenshots/pantry.png" alt="Pantry list with Expired, Soon, and OK items" width="210"> | <img src="docs/screenshots/add.png" alt="Add item form with Add manually selected" width="210"> | <img src="docs/screenshots/barcode.png" alt="Use barcode form showing Nutella filled in after lookup" width="210"> |
+
+| Edit item | Item details |
+| --- | --- |
+| <img src="docs/screenshots/edit.png" alt="Edit item form with existing values" width="210"> | <img src="docs/screenshots/details.png" alt="Item details showing expiry, USD price, and barcode" width="210"> |
 
 ## One improvement
 
