@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'item_details.dart';
 import 'item_form.dart';
 import 'pantry_item.dart';
 import 'pantry_store.dart';
@@ -83,6 +84,10 @@ class _PantryScreenState extends State<PantryScreen> {
     await _saveItems(updated);
   }
 
+  Future<void> _deleteItem(int id) {
+    return _saveItems(_items.where((item) => item.id != id).toList());
+  }
+
   void _add() {
     var nextId = 1;
     for (final item in _items) {
@@ -91,6 +96,15 @@ class _PantryScreenState extends State<PantryScreen> {
     Navigator.of(context).push<PantryItem>(
       MaterialPageRoute(
         builder: (_) => ItemForm(itemId: nextId, onSave: _saveItem),
+      ),
+    );
+  }
+
+  void _openDetails(PantryItem item) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ItemDetails(item: item, onSave: _saveItem, onDelete: _deleteItem),
       ),
     );
   }
@@ -155,6 +169,7 @@ class _PantryScreenState extends State<PantryScreen> {
           elevation: 0,
           color: Theme.of(context).colorScheme.surfaceContainerLow,
           child: ListTile(
+            onTap: () => _openDetails(item),
             title: Text(item.name),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 4),
@@ -169,6 +184,7 @@ class _PantryScreenState extends State<PantryScreen> {
                 ],
               ),
             ),
+            trailing: const Icon(Icons.chevron_right),
           ),
         );
       },
