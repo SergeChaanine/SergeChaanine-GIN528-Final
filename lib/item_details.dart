@@ -110,6 +110,12 @@ class _ItemDetailsState extends State<ItemDetails> {
                 title: const Text('Price'),
                 subtitle: Text(priceText(_item.price)),
               ),
+              if (_item.barcode.isNotEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Barcode'),
+                  subtitle: Text(_item.barcode),
+                ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _deleting ? null : _edit,

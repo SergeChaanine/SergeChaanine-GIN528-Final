@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'pantry_item.dart';
+import 'product_lookup.dart';
 
 class ItemForm extends StatefulWidget {
   const ItemForm({
@@ -22,8 +23,11 @@ class _ItemFormState extends State<ItemForm> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _price;
+  late final TextEditingController _barcode;
   DateTime? _expiryDate;
   bool _saving = false;
+  bool _lookingUp = false;
+  String? _lookupError;
 
   @override
   void initState() {
@@ -31,12 +35,14 @@ class _ItemFormState extends State<ItemForm> {
     final item = widget.item;
     _name = TextEditingController(text: item?.name);
     _price = TextEditingController(text: item?.price.toString());
+    _barcode = TextEditingController(text: item?.barcode);
   }
 
   @override
   void dispose() {
     _name.dispose();
     _price.dispose();
+    _barcode.dispose();
     super.dispose();
   }
 
@@ -53,8 +59,37 @@ class _ItemFormState extends State<ItemForm> {
     if (field.mounted && date != null) field.didChange(date);
   }
 
+  Future<void> _lookUp() async {
+    final barcode = _barcode.text.trim();
+    if (barcode.isEmpty) {
+      setState(() => _lookupError = 'Enter a barcode to look up.');
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _lookupError = null;
+      _lookingUp = true;
+    });
+    try {
+      final name = await lookupProductName(barcode);
+      if (!mounted) return;
+      if (name == null) {
+        setState(() => _lookupError = 'Product not found');
+      } else {
+        _name.text = name;
+      }
+    } on Exception {
+      if (mounted) {
+        setState(() => _lookupError = 'No connection, try again');
+      }
+    } finally {
+      if (mounted) setState(() => _lookingUp = false);
+    }
+  }
+
   Future<void> _save() async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving || _lookingUp || !_formKey.currentState!.validate()) return;
     _formKey.currentState!.save();
     final price = double.parse(_price.text.trim());
     final item = PantryItem(
@@ -62,6 +97,7 @@ class _ItemFormState extends State<ItemForm> {
       name: _name.text.trim(),
       expiryDate: _expiryDate!,
       price: price == 0 ? 0 : price,
+      barcode: _barcode.text.trim(),
     );
 
     FocusScope.of(context).unfocus();
@@ -93,7 +129,7 @@ class _ItemFormState extends State<ItemForm> {
               children: [
                 TextFormField(
                   controller: _name,
-                  enabled: !_saving,
+                  enabled: !_saving && !_lookingUp,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(labelText: 'Name'),
                   validator: (value) {
@@ -153,9 +189,37 @@ class _ItemFormState extends State<ItemForm> {
                     return null;
                   },
                 ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _barcode,
+                  enabled: !_saving && !_lookingUp,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Barcode (optional)',
+                    errorText: _lookupError,
+                  ),
+                  onChanged: (_) {
+                    if (_lookupError != null) {
+                      setState(() => _lookupError = null);
+                    }
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _saving || _lookingUp ? null : _lookUp,
+                    icon: _lookingUp
+                        ? const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.search),
+                    label: const Text('Look up'),
+                  ),
+                ),
                 const SizedBox(height: 20),
                 FilledButton(
-                  onPressed: _saving ? null : _save,
+                  onPressed: _saving || _lookingUp ? null : _save,
                   child: Text(_saving ? 'Saving...' : 'Save item'),
                 ),
               ],
