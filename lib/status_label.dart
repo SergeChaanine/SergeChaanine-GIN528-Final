@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'pantry_item.dart';
 
+/// Renders the status calculated by the pantry list or Details screen.
 class StatusLabel extends StatelessWidget {
   const StatusLabel(this.status, {super.key});
 
@@ -9,6 +10,7 @@ class StatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Each status produces a pair of colors for the badge and its text.
     final (background, foreground) = switch (status) {
       ExpiryStatus.expired => (
         const Color(0xFFFCE6E4),

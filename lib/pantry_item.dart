@@ -1,5 +1,7 @@
+// The last digit of student ID 201402339 maps to a six-day threshold.
 const soonThresholdDays = 6;
 
+/// Pairs each expiry category with the label used on screen.
 enum ExpiryStatus {
   expired('Expired'),
   soon('Soon'),
@@ -10,6 +12,7 @@ enum ExpiryStatus {
   final String label;
 }
 
+/// An immutable pantry record. An edit creates a new record with the same ID.
 class PantryItem {
   const PantryItem({
     required this.id,
@@ -25,12 +28,14 @@ class PantryItem {
   final double price;
   final String barcode;
 
+  /// Restores a record from storage. JSON prices can be integers or decimals.
   factory PantryItem.fromJson(Map<String, dynamic> json) {
     return PantryItem(
       id: json['id'] as int,
       name: json['name'] as String,
       expiryDate: DateTime.parse(json['expiryDate'] as String),
       price: (json['price'] as num).toDouble(),
+      // A saved record may have no barcode field.
       barcode: json['barcode'] as String? ?? '',
     );
   }
@@ -39,6 +44,7 @@ class PantryItem {
     return {
       'id': id,
       'name': name,
+      // Store the calendar date only because expiry has no time of day.
       'expiryDate': expiryDate.toIso8601String().split('T').first,
       'price': price,
       'barcode': barcode,
@@ -53,6 +59,7 @@ DateTime _calendarDay(DateTime date) =>
 int daysUntilExpiry(DateTime expiryDate, DateTime today) =>
     _calendarDay(expiryDate).difference(_calendarDay(today)).inDays;
 
+/// A negative day count is Expired. Zero through six is Soon.
 ExpiryStatus expiryStatus(int daysLeft) {
   if (daysLeft < 0) return ExpiryStatus.expired;
   if (daysLeft <= soonThresholdDays) return ExpiryStatus.soon;
@@ -66,12 +73,16 @@ String daysLeftText(int daysLeft) {
   return daysLeft > 0 ? 'in $count $unit' : '$count $unit ago';
 }
 
+/// The ID digits sum to 24. Dividing by three leaves zero, selecting USD.
+/// The display always shows two decimal places.
 String priceText(double price) {
   // Dart uses scientific notation for this range, where doubles are whole.
   if (price >= 1e21) return '${BigInt.from(price)}.00 USD';
   return '${price.toStringAsFixed(2)} USD';
 }
 
+/// The odd second-to-last ID digit selects alphabetical order, ignoring case.
+/// When names match, the earlier calendar expiry comes first.
 int comparePantryItems(PantryItem a, PantryItem b) {
   final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
   return byName == 0

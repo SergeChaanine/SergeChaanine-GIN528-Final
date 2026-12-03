@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'pantry_item.dart';
 import 'product_lookup.dart';
 
+/// Uses one form for Add and Edit. An existing item supplies the edit values.
 class ItemForm extends StatefulWidget {
   const ItemForm({
     super.key,
@@ -13,6 +14,7 @@ class ItemForm extends StatefulWidget {
 
   final int itemId;
   final PantryItem? item;
+  // The pantry screen supplies this callback and owns the saved list.
   final Future<void> Function(PantryItem) onSave;
 
   @override
@@ -21,7 +23,9 @@ class ItemForm extends StatefulWidget {
 
 enum _EntryMethod { manual, barcode }
 
+// Owns the current draft and tracks lookup and save progress.
 class _ItemFormState extends State<ItemForm> {
+  // This key lets the Save handler run all of the form validators.
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _price;
@@ -36,6 +40,7 @@ class _ItemFormState extends State<ItemForm> {
   bool get _barcodeFirst =>
       widget.item == null && _entryMethod == _EntryMethod.barcode;
 
+  // The barcode-first flow reveals the remaining fields after a name is found.
   bool get _showDetails => !_barcodeFirst || _hasBarcodeMatch;
 
   @override
@@ -48,6 +53,7 @@ class _ItemFormState extends State<ItemForm> {
     _expiryDate = item?.expiryDate;
   }
 
+  // Release the text controllers when Flutter removes this form.
   @override
   void dispose() {
     _name.dispose();
@@ -58,6 +64,7 @@ class _ItemFormState extends State<ItemForm> {
 
   Future<void> _pickDate(FormFieldState<DateTime> field) async {
     final today = DateUtils.dateOnly(DateTime.now());
+    // New items start at today. Editing allows a historical expiry date.
     final firstDate = widget.item == null ? today : DateTime(1900);
     final selected = field.value ?? today;
     final date = await showDatePicker(
@@ -67,6 +74,7 @@ class _ItemFormState extends State<ItemForm> {
       lastDate: DateTime(9999, 12, 31),
     );
     if (field.mounted && date != null) {
+      // Keep the draft date across mode changes and update the mounted field.
       _expiryDate = date;
       field.didChange(date);
     }
@@ -85,6 +93,7 @@ class _ItemFormState extends State<ItemForm> {
       _lookingUp = true;
     });
     try {
+      // A null result means no named product. An exception means lookup failed.
       final name = await lookupProductName(barcode);
       if (!mounted) return;
       if (name == null) {
@@ -104,6 +113,7 @@ class _ItemFormState extends State<ItemForm> {
 
   Future<void> _save() async {
     if (!_showDetails || _saving || _lookingUp) return;
+    // Validation guarantees a selected date and a parseable price below.
     if (!_formKey.currentState!.validate()) return;
     final price = double.parse(_price.text.trim());
     final item = PantryItem(
@@ -117,6 +127,7 @@ class _ItemFormState extends State<ItemForm> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     try {
+      // Wait for the pantry to save before returning the item to the caller.
       await widget.onSave(item);
       if (mounted) Navigator.of(context).pop(item);
     } catch (_) {
@@ -149,6 +160,7 @@ class _ItemFormState extends State<ItemForm> {
             labelText: prominent ? 'Barcode' : 'Barcode (optional)',
             errorText: _lookupError,
           ),
+          // A changed barcode needs a fresh lookup.
           onChanged: (_) {
             if (_lookupError != null || _hasBarcodeMatch) {
               setState(() {
@@ -276,6 +288,8 @@ class _ItemFormState extends State<ItemForm> {
                         decimal: true,
                         signed: true,
                       ),
+                      // Reject invalid numbers, infinity, NaN, and negatives.
+                      // Zero is a valid price.
                       validator: (value) {
                         final price = double.tryParse(value?.trim() ?? '');
                         if (price == null || !price.isFinite || price < 0) {

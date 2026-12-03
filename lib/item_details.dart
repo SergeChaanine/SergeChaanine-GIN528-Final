@@ -4,6 +4,7 @@ import 'item_form.dart';
 import 'pantry_item.dart';
 import 'status_label.dart';
 
+/// Displays one item and delegates storage changes to the pantry screen.
 class ItemDetails extends StatefulWidget {
   const ItemDetails({
     super.key,
@@ -20,6 +21,7 @@ class ItemDetails extends StatefulWidget {
   State<ItemDetails> createState() => _ItemDetailsState();
 }
 
+// Keeps the displayed item current after a successful Edit.
 class _ItemDetailsState extends State<ItemDetails> {
   late PantryItem _item;
   bool _deleting = false;
@@ -37,6 +39,8 @@ class _ItemDetailsState extends State<ItemDetails> {
             ItemForm(itemId: _item.id, item: _item, onSave: widget.onSave),
       ),
     );
+    // The form's save callback updates the pantry. Its route result updates
+    // this screen. Leaving Edit without saving returns null.
     if (mounted && revised != null) setState(() => _item = revised);
   }
 
@@ -57,6 +61,8 @@ class _ItemDetailsState extends State<ItemDetails> {
         ],
       ),
     );
+    // Cancel returns false and dismissing the dialog returns null.
+    // Only an explicit confirmation proceeds to deletion.
     if (!mounted || confirmed != true) return;
     setState(() => _deleting = true);
     try {

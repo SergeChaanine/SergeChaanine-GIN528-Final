@@ -8,6 +8,7 @@ import 'status_label.dart';
 
 void main() => runApp(const PocketPantryApp());
 
+/// Supplies the app-wide theme and starts navigation at the pantry list.
 class PocketPantryApp extends StatelessWidget {
   const PocketPantryApp({super.key});
 
@@ -33,6 +34,7 @@ class PocketPantryApp extends StatelessWidget {
   }
 }
 
+/// Shows the saved pantry and opens the Add and Details screens.
 class PantryScreen extends StatefulWidget {
   const PantryScreen({super.key});
 
@@ -40,6 +42,7 @@ class PantryScreen extends StatefulWidget {
   State<PantryScreen> createState() => _PantryScreenState();
 }
 
+// Owns the in-memory list while this screen is mounted.
 class _PantryScreenState extends State<PantryScreen> {
   final _store = PantryStore();
   List<PantryItem> _items = [];
@@ -49,6 +52,7 @@ class _PantryScreenState extends State<PantryScreen> {
   @override
   void initState() {
     super.initState();
+    // Read storage once at startup because build can run many times.
     _load();
   }
 
@@ -59,6 +63,7 @@ class _PantryScreenState extends State<PantryScreen> {
     });
     try {
       final items = await _store.load();
+      // A storage request can finish after the screen has been removed.
       if (mounted) setState(() => _items = items..sort(comparePantryItems));
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -69,11 +74,14 @@ class _PantryScreenState extends State<PantryScreen> {
 
   Future<void> _saveItems(List<PantryItem> items) async {
     items.sort(comparePantryItems);
+    // Update the visible list after storage succeeds so a failed write keeps
+    // the previous list on screen.
     await _store.save(items);
     if (mounted) setState(() => _items = items);
   }
 
   Future<void> _saveItem(PantryItem item) async {
+    // Work on a copy. The ID identifies an edit even when the name changes.
     final updated = [..._items];
     final index = updated.indexWhere((current) => current.id == item.id);
     if (index == -1) {
@@ -89,6 +97,7 @@ class _PantryScreenState extends State<PantryScreen> {
   }
 
   void _add() {
+    // Start above the largest ID currently in the pantry.
     var nextId = 1;
     for (final item in _items) {
       if (item.id >= nextId) nextId = item.id + 1;
@@ -111,6 +120,7 @@ class _PantryScreenState extends State<PantryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Derive status from the current date whenever the list rebuilds.
     final today = DateTime.now();
     final ready = !_loading && !_loadFailed;
     return Scaffold(
